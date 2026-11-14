@@ -30,7 +30,7 @@ def parse_statement(path: Path) -> tuple[list[Transaction], list[UnparsedRow]]:
         raise ValueError("unsupported format")
 
     complete = [r for _, r in rows if None not in r and None not in r.values()]
-    dates = [cell(r, date_col) for r in complete if cell(r, date_col)]
+    dates = [cell(r, date_col) for r in complete if (r, date_col)]
     if not dates:
         raise ValueError("no usable rows")
     fmt = detect_date_format(dates)
@@ -68,8 +68,10 @@ def parse_statement(path: Path) -> tuple[list[Transaction], list[UnparsedRow]]:
                 amount=amount,
                 direction=direction,
                 reference=cell(row, "Chq./Ref.No.") or None,
-                balance=parse_amount(cell(row,"closing balance")),
+                
                 id=f"L{line_no}",
+                balance=parse_amount(cell(row,"Closing Balance")),
+                
             ))
         except (InvalidOperation, ValueError, ValidationError) as e:
             unparsed.append(UnparsedRow(

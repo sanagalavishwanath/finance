@@ -11,6 +11,7 @@ class Transaction(BaseModel):
     reference : str | None = None
     balance: Decimal|None=None
     id: str|None=None
+    balance: Decimal | None = None
 
 
 class Finding(BaseModel):
@@ -20,8 +21,8 @@ class Finding(BaseModel):
     evidence: list[str]
     score: float = 0.0
 class UnparsedRow(BaseModel):
-    LINE_NP:int
-    raw:dict[str,str]
+    line_no:int
+    raw:dict[str,str|None]
     reason:str
 
 class Summary(BaseModel):
