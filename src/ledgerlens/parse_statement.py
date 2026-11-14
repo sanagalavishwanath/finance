@@ -68,7 +68,8 @@ def parse_statement(path: Path) -> tuple[list[Transaction], list[UnparsedRow]]:
                 amount=amount,
                 direction=direction,
                 reference=cell(row, "Chq./Ref.No.") or None,
-                balance=parse_amount(cell(row,"closing balance"))
+                balance=parse_amount(cell(row,"closing balance")),
+                id=f"L{line_no}",
             ))
         except (InvalidOperation, ValueError, ValidationError) as e:
             unparsed.append(UnparsedRow(

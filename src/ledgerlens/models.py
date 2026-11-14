@@ -10,9 +10,15 @@ class Transaction(BaseModel):
     direction:Literal["in","out"]
     reference : str | None = None
     balance: Decimal|None=None
+    id: str|None=None
 
 
-
+class Finding(BaseModel):
+    kind: Literal["recurring", "price_change", "possible_duplicate", "outlier"]
+    merchant: str
+    summary: str
+    evidence: list[str]
+    score: float = 0.0
 class UnparsedRow(BaseModel):
     LINE_NP:int
     raw:dict[str,str]
@@ -25,4 +31,14 @@ class Summary(BaseModel):
     balance_mismatches: int
     total_in: Decimal
     total_out: Decimal
-    
+
+class MerchantGroup(BaseModel):
+    merchant: str
+    fingerprint: str
+    transactions: list[Transaction]
+
+class PriceChange(BaseModel):
+    merchant: str
+    old_amount: Decimal
+    new_amount: Decimal
+    change_date: date
