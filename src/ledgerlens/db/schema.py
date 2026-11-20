@@ -42,3 +42,5 @@ def create_tables()->None:
     with get_connection() as conn:
         conn.execute(CREATE_TRANSACTIONS)
         conn.execute(CREATE_INDEX)
+        conn.execute(CREATE_FINDINGS)
+        conn.execute(CREATE_EVIDENCE)

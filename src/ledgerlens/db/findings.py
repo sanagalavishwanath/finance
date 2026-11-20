@@ -19,3 +19,17 @@ def save_findings(user_id, findings, transactions):
                     "VALUES (%s, %s) ON CONFLICT DO NOTHING",
                     (finding_id, key_of[tid]),
                 )
+
+
+def load_findings(user_id):
+    sql = """
+    SELECT f.id, f.kind, f.merchant, f.summary, f.score,
+           array_agg(e.transaction_id ORDER BY e.transaction_id) AS evidence
+    FROM findings f
+    LEFT JOIN finding_evidence e ON e.finding_id = f.id
+    WHERE f.user_id = %s
+    GROUP BY f.id
+    ORDER BY f.score DESC
+    """
+    with get_connection() as conn:
+        return conn.execute(sql, (user_id,)).fetchall()

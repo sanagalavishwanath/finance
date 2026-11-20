@@ -12,13 +12,21 @@ def transaction_key(user_id:str,t:Transaction)->str:
      parts = [user_id, t.reference or "", str(t.date), str(t.amount), t.direction, t.description]
      return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
 
-def save_transactions(transactions:list[Transaction])->None:
+
+def count_transactions(user_id:str)->int:
+    with get_connection() as conn:
+        cur=conn.cursor()
+        cur.execute("SELECT count(*) FROM transactions WHERE user_id = %s", (user_id,))
+        return cur.fetchone()[0]
+def save_transactions(user_id: str,transactions:list[Transaction])->None:
     rows=[
-         (transaction_key(user_id,t), t.date, t.description, t.amount, t.direction, t.reference, t.balance)
+         (transaction_key(user_id,t), user_id, t.date, t.description, t.amount, t.direction, t.reference, t.balance)
         for t in transactions
     ]
+    before=count_transactions(user_id)
     with get_connection() as conn:
         conn.cursor().executemany(INSERT_SQL,rows) 
+    return count_transactions(user_id)-before
 
 def load_transactions(user_id) -> list[tuple]:
     with get_connection() as conn:

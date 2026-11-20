@@ -49,7 +49,7 @@ def recurring_finding(group: MerchantGroup) -> Finding | None:
     )
 
 
-def detect_price_change(group:MerchantGroup)->PriceChange|None:
+def detect_price_change(group:MerchantGroup)->Finding|None:
     outs=sorted((t 
                 for t in group.transactions if t.direction=="out"),key=lambda t:t.date,)
     if len(outs)<MIN_CHARGES:

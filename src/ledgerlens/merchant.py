@@ -1,6 +1,5 @@
 import re
 
-# 1. Rules: one capture group around the merchant part. Specific first, general last.
 RULES = [
     re.compile(r"^UPI-([^-@]+)-"),                 # UPI-NETFLIX-NETFLIX@okaxis
     re.compile(r"^UPI/\d+/([^/]+)/"),              # UPI/412345678901/NETFLIX/okaxis
@@ -9,7 +8,6 @@ RULES = [
     re.compile(r"^(?:IMPS|RTGS)[-/ ]\S+[-/ ]([^-/]+)"),
 ]
 
-# 2. Noise words removed from whatever the rules (or fallback) captured.
 NOISE = {
     "COM", "IN", "INDIA", "PVT", "LTD", "ORDER", "PAYMENT", "PAYMENTS",
     "MUMBAI", "DELHI", "BANGALORE", "BENGALURU", "CHENNAI", "HYDERABAD", "PUNE",
@@ -49,6 +47,7 @@ def normalize_merchant(description:str)->str:
         m=rule.match(text)
         if m:
             captured=m.group(1)
+            break
         else:
             captured=text
 
@@ -58,11 +57,11 @@ def normalize_merchant(description:str)->str:
 
 
     words=cleaned.split()
-    for n in range(len(words),0,-1):
-        key=" ".join(words[:n])
+    for n in range(len(words), 0, -1):
+        key = " ".join(words[:n])
         if key in ALIASES:
-            return ALIASES(key)
-        return words[0].lower()
+            return ALIASES[key]
+    return words[0].lower()
 
 for line in open("data/bank_A.csv"):
     line=line.strip()

@@ -4,7 +4,7 @@ from ledgerlens.merchant import normalize_merchant
 from ledgerlens.models import Transaction, MerchantGroup
 
 def fingerprint(merchant:str)->str:
-    id=hashlib.sha256(merchant.encode()).hexdigest()[:12]
+    return hashlib.sha256(merchant.encode()).hexdigest()[:12]
 
 
 def group_transaction(transactions: list[Transaction])->list[MerchantGroup]:
