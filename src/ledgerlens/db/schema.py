@@ -37,6 +37,18 @@ CREATE TABLE IF NOT EXISTS finding_evidence (
     PRIMARY KEY (finding_id, transaction_id)
 );
 """
+CREATE_JOBS = """
+CREATE TABLE IF NOT EXISTS jobs (
+    id         SERIAL PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    filename   TEXT NOT NULL,
+    content    BYTEA NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'queued'
+               CHECK (status IN ('queued','running','done','failed')),
+    result     TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+"""
 
 def create_tables()->None:
     with get_connection() as conn:
@@ -44,3 +56,4 @@ def create_tables()->None:
         conn.execute(CREATE_INDEX)
         conn.execute(CREATE_FINDINGS)
         conn.execute(CREATE_EVIDENCE)
+        conn.execute(CREATE_JOBS)
