@@ -3,40 +3,99 @@
 <head><meta charset="utf-8"><title>LedgerLens</title></head>
 <body>
   <h1>LedgerLens</h1>
-  <input type="file" id="file">
-  <button id="go">Upload</button>
-  <pre id="out"></pre>
+
+  <div id="login">
+    <input id="email" placeholder="email">
+    <input id="password" type="password" placeholder="password (8+ chars)">
+    <button id="loginBtn">Log in</button>
+    <button id="registerBtn">Register</button>
+  </div>
+
+  <div id="app" style="display:none">
+    <button id="logoutBtn">Log out</button><br><br>
+    <input type="file" id="file">
+    <button id="go">Upload</button>
     <h2>Findings</h2>
-  <table border="1" id="tbl"></table>
+    <table border="1" id="tbl"></table>
+  </div>
+
+  <pre id="out"></pre>
 
   <script>
-    document.getElementById("go").onclick = async () => {
-  const f = document.getElementById("file").files[0];
-  const out = document.getElementById("out");
-  if (!f) { out.textContent = "Pick a file first"; return; }
+    const out = document.getElementById("out");
+    const $ = id => document.getElementById(id);
 
-  const body = new FormData();
-  body.append("file", f);
-  const res = await fetch("/upload", { method: "POST", body });
-  const text = await res.text();
-  if (!res.ok) { out.textContent = "Error " + res.status + ": " + text; return; }
+    function show() {
+      const loggedIn = !!sessionStorage.getItem("token");
+      $("login").style.display = loggedIn ? "none" : "block";
+      $("app").style.display = loggedIn ? "block" : "none";
+    }
 
-  const { job_id } = JSON.parse(text);
-  let job;
-  while (true) {
-    await new Promise(r => setTimeout(r, 1000));
-    job = await (await fetch("/jobs/" + job_id)).json();
-    out.textContent = JSON.stringify(job, null, 2);
-    if (job.status === "done" || job.status === "failed") break;
-  }
+    async function api(path, options = {}) {
+      options.headers = { ...(options.headers || {}), Authorization: "Bearer " + sessionStorage.getItem("token") };
+      const res = await fetch(path, options);
+      if (res.status === 401) {
+        sessionStorage.removeItem("token");
+        show();
+        out.textContent = "Session expired. Please log in again.";
+        throw new Error("401");
+      }
+      return res;
+    }
 
-  if (job.status === "done") {
-    const found = await (await fetch("/findings")).json();
-    document.getElementById("tbl").innerHTML =
-      "<tr><th>Kind</th><th>Merchant</th><th>Summary</th><th>Score</th></tr>" +
-      found.map(x => `<tr><td>${x.kind}</td><td>${x.merchant}</td><td>${x.summary}</td><td>${x.score.toFixed(1)}</td></tr>`).join("");
-  }
-};
+    async function sendCreds(path) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: $("email").value, password: $("password").value }),
+      });
+      return res;
+    }
+
+    $("registerBtn").onclick = async () => {
+      const res = await sendCreds("/register");
+      out.textContent = res.status === 201 ? "Registered. Now log in." : "Register failed: " + res.status + " " + await res.text();
+    };
+
+    $("loginBtn").onclick = async () => {
+      const res = await sendCreds("/login");
+      if (!res.ok) { out.textContent = "Login failed: " + res.status; return; }
+      sessionStorage.setItem("token", (await res.json()).access_token);
+      out.textContent = "";
+      show();
+      loadFindings();
+    };
+
+    $("logoutBtn").onclick = () => { sessionStorage.removeItem("token"); $("tbl").innerHTML = ""; show(); };
+
+    async function loadFindings() {
+      const found = await (await api("/findings")).json();
+      $("tbl").innerHTML =
+        "<tr><th>Kind</th><th>Merchant</th><th>Summary</th><th>Score</th></tr>" +
+        found.map(x => `<tr><td>${x.kind}</td><td>${x.merchant}</td><td>${x.summary}</td><td>${x.score.toFixed(1)}</td></tr>`).join("");
+    }
+
+    $("go").onclick = async () => {
+      const f = $("file").files[0];
+      if (!f) { out.textContent = "Pick a file first"; return; }
+      const body = new FormData();
+      body.append("file", f);
+      const res = await api("/upload", { method: "POST", body });
+      const text = await res.text();
+      if (!res.ok) { out.textContent = "Error " + res.status + ": " + text; return; }
+      const { job_id } = JSON.parse(text);
+      let job;
+      while (true) {
+        await new Promise(r => setTimeout(r, 1000));
+        job = await (await api("/jobs/" + job_id)).json();
+        out.textContent = JSON.stringify(job, null, 2);
+        if (job.status === "done" || job.status === "failed") break;
+      }
+      if (job.status === "done") loadFindings();
+    };
+
+    show();
+    if (sessionStorage.getItem("token")) loadFindings().catch(() => {});
   </script>
 </body>
 </html>

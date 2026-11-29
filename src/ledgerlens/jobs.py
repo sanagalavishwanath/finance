@@ -66,4 +66,12 @@ def get_job(job_id:int, user_id:str):
             (job_id, user_id),
         ).fetchone()
     return row  
-        
+
+def count_recent_jobs(user_id: str) -> int:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT count(*) FROM jobs "
+            "WHERE user_id = %s AND created_at > now() - interval '1 minute'",
+            (user_id,),
+        ).fetchone()
+    return row[0]

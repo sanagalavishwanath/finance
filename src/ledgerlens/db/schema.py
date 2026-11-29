@@ -49,6 +49,15 @@ CREATE TABLE IF NOT EXISTS jobs (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 """
+CREATE_USERS = """
+CREATE TABLE IF NOT EXISTS users (
+    id            SERIAL PRIMARY KEY,
+    email         TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+"""
+
 
 def create_tables()->None:
     with get_connection() as conn:
@@ -57,3 +66,4 @@ def create_tables()->None:
         conn.execute(CREATE_FINDINGS)
         conn.execute(CREATE_EVIDENCE)
         conn.execute(CREATE_JOBS)
+        conn.execute(CREATE_USERS)
